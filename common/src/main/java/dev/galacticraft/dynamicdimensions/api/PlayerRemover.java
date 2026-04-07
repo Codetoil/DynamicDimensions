@@ -29,6 +29,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelData;
 
+import java.util.Set;
+
 /**
  * Removes players from a {@link net.minecraft.world.level.Level}.
  */
@@ -38,22 +40,22 @@ public interface PlayerRemover {
      * Attempts to bring players to their personal spawn point, otherwise to the default (overworld) spawn point.
      */
     PlayerRemover DEFAULT = (server, player) -> {
-        player.sendSystemMessage(Component.translatable("command.dynamicdimensions.delete.removed", player.serverLevel().dimension().location().toString()), true);
-        ServerLevel level = server.getLevel(player.getRespawnDimension());
-        if (level != null && level != player.serverLevel()) {
-            BlockPos pos = player.getRespawnPosition();
+        player.sendSystemMessage(Component.translatable("command.dynamicdimensions.delete.removed", player.level().dimension().identifier().toString()), true);
+        ServerLevel level = server.getLevel(player.getRespawnConfig().respawnData().dimension());
+        if (level != null && level != player.level()) {
+            BlockPos pos = player.getRespawnConfig().respawnData().pos();
             if (pos != null) {
-                player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, player.getYRot(), player.getXRot());
+                player.teleportTo(level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, Set.of(), player.getYRot(), player.getXRot(), false);
             } else {
                 LevelData levelData = level.getLevelData();
-                BlockPos spawnPos = levelData.getSpawnPos();
-                player.teleportTo(level, spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, levelData.getSpawnAngle(), player.getXRot());
+                BlockPos spawnPos = levelData.getRespawnData().pos();
+                player.teleportTo(level, spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, Set.of(), levelData.getRespawnData().yaw(), player.getXRot(), false);
             }
         } else {
             level = server.overworld();
             LevelData levelData = level.getLevelData();
-            BlockPos spawnPos = levelData.getSpawnPos();
-            player.teleportTo(level, spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, levelData.getSpawnAngle(), player.getXRot());
+            BlockPos spawnPos = levelData.getRespawnData().pos();
+            player.teleportTo(level, spawnPos.getX() + 0.5, spawnPos.getY(), spawnPos.getZ() + 0.5, Set.of(), levelData.getRespawnData().yaw(), player.getXRot(), false);
         }
         player.setDeltaMovement(0.0, 0.0, 0.0);
     };

@@ -30,7 +30,9 @@ import dev.galacticraft.dynamicdimensions.impl.mixin.MappedRegistryAccessor;
 import it.unimi.dsi.fastutil.objects.ObjectList;
 import net.minecraft.core.*;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.tags.TagLoader;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -38,7 +40,7 @@ import org.jetbrains.annotations.NotNull;
 public final class RegistryUtil {
     private RegistryUtil() {}
 
-    public static <T> void unregister(@NotNull Registry<T> registry, @NotNull ResourceLocation id) {
+    public static <T> void unregister(@NotNull Registry<T> registry, @NotNull Identifier id) {
         if (registry.containsKey(id)) {
             if (registry instanceof MappedRegistry<T>) {
                 if (registry instanceof DefaultedRegistry<?> reg) {
@@ -71,7 +73,7 @@ public final class RegistryUtil {
                     base.add(info.lifecycle());
                 }
                 accessor.setRegistryLifecycle(base);
-                for (HolderSet.Named<T> holderSet : accessor.tags().values()) {
+                for (HolderSet.Named<T> holderSet : accessor.frozenTags().values()) {
                     HolderSetNamedAccessor<T> set = (HolderSetNamedAccessor<T>) holderSet;
                     ImmutableList.Builder<Holder<T>> list = ImmutableList.builder();
                     for (Holder<T> content : set.getContents()) {
@@ -88,7 +90,7 @@ public final class RegistryUtil {
         }
     }
 
-    public static <T> Holder.@NotNull Reference<T> registerUnfreeze(@NotNull Registry<T> registry, ResourceLocation id, T value) {
+    public static <T> Holder.@NotNull Reference<T> registerUnfreeze(@NotNull Registry<T> registry, Identifier id, T value, ResourceManager manager) {
         if (!registry.containsKey(id)) {
             if (registry.getClass() == MappedRegistry.class || registry.getClass() == DefaultedMappedRegistry.class) {
                 MappedRegistry<T> mapped = (MappedRegistry<T>) registry;
@@ -96,19 +98,20 @@ public final class RegistryUtil {
                 boolean frozen = accessor.isFrozen();
                 if (frozen) accessor.setFrozen(false);
                 Holder.Reference<T> ref = mapped.register(ResourceKey.create(registry.key(), id), value, RegistrationInfo.BUILT_IN);
+                accessor.setAllTags(MappedRegistry.TagSet.unbound());
                 if (frozen) registry.freeze();
                 assert accessor.getById().get(accessor.getToId().getInt(value)) != null;
                 return ref;
             } else {
-                throw new IllegalStateException("Dynamic Dimensions: Non-vanilla '" + registry.key().location() + "' registry! " + registry.getClass().getName());
+                throw new IllegalStateException("Dynamic Dimensions: Non-vanilla '" + registry.key().identifier() + "' registry! " + registry.getClass().getName());
             }
         } else {
             Constants.LOGGER.warn("Tried to add pre-existing key {}", id);
-            return registry.getHolderOrThrow(ResourceKey.create(registry.key(), id));
+            return registry.getOrThrow(ResourceKey.create(registry.key(), id));
         }
     }
 
-    public static <T> Holder.@NotNull Reference<T> registerUnfreezeExact(@NotNull Registry<T> registry, ResourceLocation id, T value) {
+    public static <T> Holder.@NotNull Reference<T> registerUnfreezeExact(@NotNull Registry<T> registry, Identifier id, T value, ResourceManager manager) {
         if (!registry.containsKey(id)) {
             if (registry.getClass() == MappedRegistry.class || registry.getClass() == DefaultedMappedRegistry.class) {
                 MappedRegistry<T> mapped = (MappedRegistry<T>) registry;
@@ -116,14 +119,29 @@ public final class RegistryUtil {
                 boolean frozen = accessor.isFrozen();
                 if (frozen) accessor.setFrozen(false);
                 Holder.Reference<T> ref = mapped.register(ResourceKey.create(registry.key(), id), value, RegistrationInfo.BUILT_IN);
+                accessor.setAllTags(MappedRegistry.TagSet.unbound());
                 if (frozen) registry.freeze();
                 return ref;
             } else {
-                throw new IllegalStateException("Dynamic Dimensions: Non-vanilla '" + registry.key().location() + "' registry! " + registry.getClass().getName());
+                throw new IllegalStateException("Dynamic Dimensions: Non-vanilla '" + registry.key().identifier() + "' registry! " + registry.getClass().getName());
             }
         } else {
-            Constants.LOGGER.warn("Tried to add pre-existing key {} (contains: {})", id, registry.getId(registry.get(id)));
-            return registry.getHolderOrThrow(ResourceKey.create(registry.key(), id));
+            Constants.LOGGER.warn("Tried to add pre-existing key {} (contains: {})", id, registry.getId(registry.getValue(id)));
+            return registry.getOrThrow(ResourceKey.create(registry.key(), id));
+        }
+    }
+
+    public static <T> void refreshRegistryTags(@NotNull Registry<T> registry, ResourceManager manager) {
+        if (registry.getClass() == MappedRegistry.class || registry.getClass() == DefaultedMappedRegistry.class) {
+            MappedRegistry<T> mapped = (MappedRegistry<T>) registry;
+            MappedRegistryAccessor<T> accessor = (MappedRegistryAccessor<T>) registry;
+            boolean frozen = accessor.isFrozen();
+            if (frozen) accessor.setFrozen(false);
+            accessor.setAllTags(MappedRegistry.TagSet.unbound());
+            if (frozen) registry.freeze();
+            TagLoader.loadTagsForRegistry(manager, mapped);
+        } else {
+            throw new IllegalStateException("Dynamic Dimensions: Non-vanilla '" + registry.key().identifier() + "' registry! " + registry.getClass().getName());
         }
     }
 }

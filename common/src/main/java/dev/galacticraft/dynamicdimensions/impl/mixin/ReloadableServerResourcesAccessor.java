@@ -22,13 +22,15 @@
 
 package dev.galacticraft.dynamicdimensions.impl.mixin;
 
+import net.minecraft.core.Registry;
 import net.minecraft.server.ReloadableServerResources;
-import net.minecraft.tags.TagManager;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
+import java.util.List;
+
 @Mixin(ReloadableServerResources.class)
 public interface ReloadableServerResourcesAccessor {
-    @Accessor("tagManager")
-    TagManager getTagManager();
+    @Accessor("postponedTags")
+    List<Registry.PendingTags<?>> getPostponedTags();
 }

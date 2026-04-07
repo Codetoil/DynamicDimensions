@@ -25,7 +25,7 @@ package dev.galacticraft.dynamicdimensions.api;
 import dev.galacticraft.dynamicdimensions.impl.accessor.DynamicDimensionProvider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -56,15 +56,6 @@ public interface DynamicDimensionRegistry {
     }
 
     /**
-     * @param id the id of the dynamic dimension
-     * {@return whether a dynamic dimension exists with the given id}
-     */
-    @Deprecated(since = "0.9.0", forRemoval = true)
-    default boolean dynamicDimensionExists(@NotNull ResourceLocation id) {
-        return dynamicDimensionExists(ResourceKey.create(Registries.DIMENSION, id));
-    }
-
-    /**
      * @param key the id of the dynamic dimension
      * {@return whether a dynamic dimension exists with the given id}
      * @since 0.9.0
@@ -75,19 +66,7 @@ public interface DynamicDimensionRegistry {
      * @param id the id of the dimension
      * {@return whether any dimension, dimension type, or level stem is registered with the given id}
      */
-    boolean anyDimensionExists(@NotNull ResourceLocation id);
-
-    /**
-     * Returns whether a level and dimension with the given ID can be deleted.
-     *
-     * @param id The ID of the dimension.
-     * @return {@code true} if the dimension is dynamic and can be deleted, {@code false} otherwise.
-     * @since 0.1.0
-     */
-    @Deprecated(since = "0.9.0", forRemoval = true)
-    default boolean canDeleteDimension(@NotNull ResourceLocation id) {
-        return this.canDeleteDimension(ResourceKey.create(Registries.DIMENSION, id));
-    }
+    boolean anyDimensionExists(@NotNull Identifier id);
 
     /**
      * Returns whether a level and dimension with the given ID can be deleted.
@@ -105,7 +84,7 @@ public interface DynamicDimensionRegistry {
      * @return {@code true} if a dynamic dimension can be created with the given id, {@code false} otherwise.
      * @since 0.6.0
      */
-    boolean canCreateDimension(@NotNull ResourceLocation id);
+    boolean canCreateDimension(@NotNull Identifier id);
 
     /**
      * Registers a new dimension and updates all clients with the new dimension.
@@ -117,10 +96,10 @@ public interface DynamicDimensionRegistry {
      *                       This ID must be unique and unused in the {@link net.minecraft.core.registries.Registries#DIMENSION_TYPE} registry and the {@link net.minecraft.world.level.levelgen.WorldDimensions#dimensions()} registry.
      * @param type           The dimension type.
      * @return the server level of the new dimension if successful, {@code null} otherwise.
-     * @see #loadDynamicDimension(ResourceLocation, ChunkGenerator, DimensionType) if you want to load previous data
+     * @see #loadDynamicDimension(Identifier, ChunkGenerator, DimensionType) if you want to load previous data
      * @since 0.6.0
      */
-    @Nullable ServerLevel createDynamicDimension(@NotNull ResourceLocation id, @NotNull ChunkGenerator chunkGenerator, @NotNull DimensionType type);
+    @Nullable ServerLevel createDynamicDimension(@NotNull Identifier id, @NotNull ChunkGenerator chunkGenerator, @NotNull DimensionType type);
 
     /**
      * Registers a new dimension and updates all clients with the new dimension.
@@ -135,7 +114,7 @@ public interface DynamicDimensionRegistry {
      * @return the server level of the new dimension if successful, {@code null} otherwise.
      * @since 0.6.0
      */
-    @Nullable ServerLevel loadDynamicDimension(@NotNull ResourceLocation id, @NotNull ChunkGenerator chunkGenerator, @NotNull DimensionType type);
+    @Nullable ServerLevel loadDynamicDimension(@NotNull Identifier id, @NotNull ChunkGenerator chunkGenerator, @NotNull DimensionType type);
 
     /**
      * Deletes a dynamic dimension from the server.
@@ -148,7 +127,7 @@ public interface DynamicDimensionRegistry {
      * @return whether a dimension with the given id was deleted
      * @since 0.7.0
      */
-    boolean deleteDynamicDimension(@NotNull ResourceLocation id, @Nullable PlayerRemover remover);
+    boolean deleteDynamicDimension(@NotNull Identifier id, @Nullable PlayerRemover remover);
 
     /**
      * Removes a dynamic dimension from the server, saving the level to disk.
@@ -160,5 +139,5 @@ public interface DynamicDimensionRegistry {
      * @return whether a dimension with the given id was unloaded
      * @since 0.7.0
      */
-    boolean unloadDynamicDimension(@NotNull ResourceLocation id, @Nullable PlayerRemover remover);
+    boolean unloadDynamicDimension(@NotNull Identifier id, @Nullable PlayerRemover remover);
 }

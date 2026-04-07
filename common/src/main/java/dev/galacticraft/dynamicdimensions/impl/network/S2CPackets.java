@@ -28,7 +28,7 @@ import lol.bai.badpackets.api.PacketSender;
 import lol.bai.badpackets.api.play.PlayPackets;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 public final class S2CPackets {
@@ -37,17 +37,17 @@ public final class S2CPackets {
         PlayPackets.registerClientChannel(Constants.REMOVE_DIMENSION_PACKET);
     }
 
-    public static void sendCreateDimension(ServerPlayer player, ResourceLocation id, CompoundTag serializedType) {
+    public static void sendCreateDimension(ServerPlayer player, Identifier id, CompoundTag serializedType) {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        buf.writeResourceLocation(id);
+        buf.writeIdentifier(id);
         buf.writeNbt(serializedType);
 
         PacketSender.s2c(player).send(Constants.CREATE_DIMENSION_PACKET, buf);
     }
 
-    public static void sendRemoveDimension(ServerPlayer player, ResourceLocation id) {
+    public static void sendRemoveDimension(ServerPlayer player, Identifier id) {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        buf.writeResourceLocation(id);
+        buf.writeIdentifier(id);
         PacketSender.s2c(player).send(Constants.REMOVE_DIMENSION_PACKET, buf);
     }
 }

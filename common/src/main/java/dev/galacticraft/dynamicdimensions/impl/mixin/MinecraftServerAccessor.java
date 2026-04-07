@@ -23,10 +23,10 @@
 package dev.galacticraft.dynamicdimensions.impl.mixin;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.progress.ChunkProgressListenerFactory;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 import java.util.concurrent.Executor;
 
@@ -39,8 +39,8 @@ public interface MinecraftServerAccessor {
     Executor getExecutor();
 
     @Accessor
-    ChunkProgressListenerFactory getProgressListenerFactory();
-
-    @Accessor
     MinecraftServer.ReloadableResources getResources();
+
+    @Invoker
+    void callUpdateEffectiveRespawnData();
 }

@@ -37,16 +37,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Mixin(PrimaryLevelData.class)
 public abstract class PrimaryLevelDataMixin implements PrimaryLevelDataAccessor {
     private final @Unique List<ResourceKey<Level>> dynamicDimensions = new ArrayList<>();
 
     @Inject(method = "setTagData", at = @At("RETURN"))
-    private void skipWritingDynamicDimensions(RegistryAccess registryAccess, @NotNull CompoundTag levelNbt, CompoundTag playerNbt, CallbackInfo ci) {
-        CompoundTag dimensions = levelNbt.getCompound("WorldGenSettings").getCompound("dimensions");
+    private void skipWritingDynamicDimensions(CompoundTag tag, UUID singlePlayerUUID, CallbackInfo ci) {
+        CompoundTag dimensions = tag.getCompoundOrEmpty("WorldGenSettings").getCompoundOrEmpty("dimensions");
         for (ResourceKey<Level> dynamicDimension : this.dynamicDimensions) {
-            dimensions.remove(dynamicDimension.location().toString());
+            dimensions.remove(dynamicDimension.identifier().toString());
         }
     }
 

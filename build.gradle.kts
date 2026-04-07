@@ -33,11 +33,11 @@ val modLicense = project.property("mod.license").toString()
 val minecraft = project.property("minecraft.version").toString()
 
 plugins {
-    id("org.ajoberstar.grgit") version ("5.3.0")
-    id("fabric-loom") version("1.10-SNAPSHOT") apply(false)
-    id("dev.galacticraft.mojarn") version("0.6.1+19") apply(false)
-    id("net.neoforged.moddev") version("2.0.80") apply(false)
-    id("com.diffplug.spotless") version("7.0.3") apply(false)
+    id("org.ajoberstar.grgit") version ("5.3.3")
+    id("net.fabricmc.fabric-loom") version("1.15-SNAPSHOT") apply(false)
+    id("net.fabricmc.fabric-loom-companion") version("1.15-SNAPSHOT") apply(false)
+    id("net.neoforged.moddev") version("2.0.141") apply(false)
+    id("com.diffplug.spotless") version("8.4.0") apply(false)
 }
 
 group = "dev.galacticraft"
@@ -80,8 +80,8 @@ subprojects {
     }
 
     extensions.configure<JavaPluginExtension> {
-        targetCompatibility = JavaVersion.VERSION_21
-        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_25
+        sourceCompatibility = JavaVersion.VERSION_25
     }
 
     repositories {
@@ -106,6 +106,8 @@ subprojects {
                 "min_minecraft" to project.property("minecraft.version.min"),
                 "min_fabric_loader" to project.property("fabric.loader.version.min"),
                 "min_neoforge" to project.property("neoforge.version.min"),
+                "min_minecraftforge" to project.property("minecraftforge.version.min"),
+                "min_badpackets" to project.property("badpacket.version.min"),
         )
 
         inputs.properties(properties)
@@ -129,7 +131,7 @@ subprojects {
 
     tasks.withType<JavaCompile> {
         options.encoding = "UTF-8"
-        options.release.set(21)
+        options.release.set(25)
     }
 
     tasks.withType<Jar> {

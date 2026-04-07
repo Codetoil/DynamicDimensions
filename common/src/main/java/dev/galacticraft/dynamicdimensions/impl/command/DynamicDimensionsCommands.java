@@ -31,27 +31,39 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.CompoundTagArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.worldgen.biome.OverworldBiomes;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.permissions.Permission;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TimelineTags;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.valueproviders.UniformInt;
+import net.minecraft.world.attribute.*;
+import net.minecraft.world.clock.WorldClock;
+import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.level.CardinalLighting;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.levelgen.FlatLevelSource;
 import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.timeline.Timeline;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Optional;
 import java.util.OptionalLong;
 
 /**
@@ -71,13 +83,13 @@ public final class DynamicDimensionsCommands {
     public static void register(@NotNull CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext registryAccess, Commands.CommandSelection environment) {
         if (Constants.CONFIG.enableCommands()) {
             dispatcher.register(Commands.literal("dynamicdimension")
-                    .requires(s -> s.hasPermission(Constants.CONFIG.commandPermissionLevel()))
+                    .requires(s -> s.permissions().hasPermission(new Permission.HasCommandLevel(Constants.CONFIG.commandPermissionLevel())))
                     .then(Commands.literal("create")
-                            .then(Commands.argument("id", ResourceLocationArgument.id())
+                            .then(Commands.argument("id", IdentifierArgument.id())
                                     .then(Commands.argument("chunk_generator", CompoundTagArgument.compoundTag())
                                             .then(Commands.argument("dimension_type", CompoundTagArgument.compoundTag())
                                                     .executes(ctx -> {
-                                                        ResourceLocation id = ResourceLocationArgument.getId(ctx, "id");
+                                                        Identifier id = IdentifierArgument.getId(ctx, "id");
                                                         RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, ctx.getSource().registryAccess());
                                                         ChunkGenerator generator = ChunkGenerator.CODEC.decode(ops, CompoundTagArgument.getCompoundTag(ctx, "chunk_generator")).getOrThrow().getFirst();
                                                         DimensionType type = DimensionType.DIRECT_CODEC.decode(ops, CompoundTagArgument.getCompoundTag(ctx, "dimension_type")).getOrThrow().getFirst();
@@ -91,10 +103,24 @@ public final class DynamicDimensionsCommands {
                                                         return 1;
                                                     })))
                                     .executes(ctx -> {
-                                        ResourceLocation id = ResourceLocationArgument.getId(ctx, "id");
+                                        Identifier id = IdentifierArgument.getId(ctx, "id");
                                         RegistryAccess access = ctx.getSource().registryAccess();
                                         ChunkGenerator generator = new FlatLevelSource(FlatLevelGeneratorSettings.getDefault(access.lookupOrThrow(Registries.BIOME), access.lookupOrThrow(Registries.STRUCTURE_SET), access.lookupOrThrow(Registries.PLACED_FEATURE)));
-                                        DimensionType type = new DimensionType(OptionalLong.empty(), true, false, false, true, 1.0D, true, false, -64, 384, 384, BlockTags.INFINIBURN_OVERWORLD, BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0.0F, new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0));
+                                        HolderGetter<Timeline> timelines = access.lookupOrThrow(Registries.TIMELINE);
+                                        HolderGetter<WorldClock> clocks = access.lookupOrThrow(Registries.WORLD_CLOCK);
+                                        EnvironmentAttributeMap overworldAttributes = EnvironmentAttributeMap.builder()
+                                                .set(EnvironmentAttributes.FOG_COLOR, -4138753)
+                                                .set(EnvironmentAttributes.SKY_COLOR, OverworldBiomes.calculateSkyColor(0.8F))
+                                                .set(EnvironmentAttributes.AMBIENT_LIGHT_COLOR, -16119286)
+                                                .set(EnvironmentAttributes.CLOUD_COLOR, ARGB.white(0.8F))
+                                                .set(EnvironmentAttributes.CLOUD_HEIGHT, 192.33F)
+                                                .set(EnvironmentAttributes.BACKGROUND_MUSIC, BackgroundMusic.OVERWORLD)
+                                                .set(EnvironmentAttributes.BED_RULE, BedRule.CAN_SLEEP_WHEN_DARK)
+                                                .set(EnvironmentAttributes.RESPAWN_ANCHOR_WORKS, false)
+                                                .set(EnvironmentAttributes.NETHER_PORTAL_SPAWNS_PIGLINS, true)
+                                                .set(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.LEGACY_CAVE_SETTINGS)
+                                                .build();
+                                        DimensionType type = new DimensionType(false, true, false, false, 1.0D, -64, 384, 384, BlockTags.INFINIBURN_OVERWORLD, 0.0F, new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0), DimensionType.Skybox.OVERWORLD, CardinalLighting.Type.DEFAULT, overworldAttributes, timelines.getOrThrow(TimelineTags.IN_OVERWORLD), Optional.of(clocks.getOrThrow(WorldClocks.OVERWORLD)));
                                         DynamicDimensionRegistry registry = DynamicDimensionRegistry.from(ctx.getSource().getServer());
                                         if (registry.anyDimensionExists(id)) {
                                             throw CANNOT_CREATE.create();
@@ -105,11 +131,11 @@ public final class DynamicDimensionsCommands {
                                         return 1;
                                     })))
                     .then(Commands.literal("load")
-                            .then(Commands.argument("id", ResourceLocationArgument.id())
+                            .then(Commands.argument("id", IdentifierArgument.id())
                                     .then(Commands.argument("chunk_generator", CompoundTagArgument.compoundTag())
                                             .then(Commands.argument("dimension_type", CompoundTagArgument.compoundTag())
                                                     .executes(ctx -> {
-                                                        ResourceLocation id = ResourceLocationArgument.getId(ctx, "id");
+                                                        Identifier id = IdentifierArgument.getId(ctx, "id");
                                                         RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, ctx.getSource().registryAccess());
                                                         ChunkGenerator generator = ChunkGenerator.CODEC.decode(ops, CompoundTagArgument.getCompoundTag(ctx, "chunk_generator")).getOrThrow().getFirst();
                                                         DimensionType type = DimensionType.DIRECT_CODEC.decode(ops, CompoundTagArgument.getCompoundTag(ctx, "dimension_type")).getOrThrow().getFirst();
@@ -122,10 +148,24 @@ public final class DynamicDimensionsCommands {
                                                         }
                                                         return 1;
                                                     }))).executes(ctx -> {
-                                        ResourceLocation id = ResourceLocationArgument.getId(ctx, "id");
+                                        Identifier id = IdentifierArgument.getId(ctx, "id");
                                         RegistryAccess access = ctx.getSource().registryAccess();
                                         ChunkGenerator generator = new FlatLevelSource(FlatLevelGeneratorSettings.getDefault(access.lookupOrThrow(Registries.BIOME), access.lookupOrThrow(Registries.STRUCTURE_SET), access.lookupOrThrow(Registries.PLACED_FEATURE)));
-                                        DimensionType type = new DimensionType(OptionalLong.empty(), true, false, false, true, 1.0D, true, false, -64, 384, 384, BlockTags.INFINIBURN_OVERWORLD, BuiltinDimensionTypes.OVERWORLD_EFFECTS, 0.0F, new DimensionType.MonsterSettings(false, true, UniformInt.of(0, 7), 0));
+                                        HolderGetter<Timeline> timelines = access.lookupOrThrow(Registries.TIMELINE);
+                                        HolderGetter<WorldClock> clocks = access.lookupOrThrow(Registries.WORLD_CLOCK);
+                                        EnvironmentAttributeMap overworldAttributes = EnvironmentAttributeMap.builder()
+                                                .set(EnvironmentAttributes.FOG_COLOR, -4138753)
+                                                .set(EnvironmentAttributes.SKY_COLOR, OverworldBiomes.calculateSkyColor(0.8F))
+                                                .set(EnvironmentAttributes.AMBIENT_LIGHT_COLOR, -16119286)
+                                                .set(EnvironmentAttributes.CLOUD_COLOR, ARGB.white(0.8F))
+                                                .set(EnvironmentAttributes.CLOUD_HEIGHT, 192.33F)
+                                                .set(EnvironmentAttributes.BACKGROUND_MUSIC, BackgroundMusic.OVERWORLD)
+                                                .set(EnvironmentAttributes.BED_RULE, BedRule.CAN_SLEEP_WHEN_DARK)
+                                                .set(EnvironmentAttributes.RESPAWN_ANCHOR_WORKS, false)
+                                                .set(EnvironmentAttributes.NETHER_PORTAL_SPAWNS_PIGLINS, true)
+                                                .set(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.LEGACY_CAVE_SETTINGS)
+                                                .build();
+                                        DimensionType type = new DimensionType(false, true, false, false, 1.0D, -64, 384, 384, BlockTags.INFINIBURN_OVERWORLD, 0.0F, new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0), DimensionType.Skybox.OVERWORLD, CardinalLighting.Type.DEFAULT, overworldAttributes, timelines.getOrThrow(TimelineTags.IN_OVERWORLD), Optional.of(clocks.getOrThrow(WorldClocks.OVERWORLD)));
                                         DynamicDimensionRegistry from = DynamicDimensionRegistry.from(ctx.getSource().getServer());
                                         if (from.anyDimensionExists(id)) {
                                             throw CANNOT_CREATE.create();
@@ -140,7 +180,7 @@ public final class DynamicDimensionsCommands {
                                     .executes(ctx -> {
                                         ServerLevel levelToDelete = DimensionArgument.getDimension(ctx, "id");
                                         ResourceKey<Level> key = levelToDelete.dimension();
-                                        ResourceLocation id = key.location();
+                                        Identifier id = key.identifier();
                                         if (!DynamicDimensionRegistry.from(ctx.getSource().getServer()).canDeleteDimension(key)) {
                                             throw CANNOT_DELETE.create();
                                         }
@@ -152,7 +192,7 @@ public final class DynamicDimensionsCommands {
                                     .executes(ctx -> {
                                         ServerLevel levelToDelete = DimensionArgument.getDimension(ctx, "id");
                                         ResourceKey<Level> key = levelToDelete.dimension();
-                                        ResourceLocation id = key.location();
+                                        Identifier id = key.identifier();
                                         if (!DynamicDimensionRegistry.from(ctx.getSource().getServer()).canDeleteDimension(key)) {
                                             throw CANNOT_DELETE.create();
                                         }

@@ -36,15 +36,14 @@ import dev.galacticraft.dynamicdimensions.impl.registry.RegistryUtil;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.Services;
 import net.minecraft.server.WorldStem;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.progress.ChunkProgressListener;
-import net.minecraft.server.level.progress.ChunkProgressListenerFactory;
+import net.minecraft.server.level.progress.LevelLoadListener;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.level.Level;
@@ -66,6 +65,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BooleanSupplier;
 
 @Mixin(MinecraftServer.class)
@@ -93,7 +93,7 @@ public abstract class MinecraftServerMixin implements DynamicDimensionProvider {
     private boolean tickingLevels = false;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void initDynamicDimensions(Thread thread, LevelStorageSource.LevelStorageAccess levelStorageAccess, PackRepository packRepository, WorldStem worldStem, Proxy proxy, DataFixer dataFixer, Services services, ChunkProgressListenerFactory chunkProgressListenerFactory, CallbackInfo ci) {
+    private void initDynamicDimensions(Thread serverThread, LevelStorageSource.LevelStorageAccess storageSource, PackRepository packRepository, WorldStem worldStem, Optional gameRules, Proxy proxy, DataFixer fixerUpper, Services services, LevelLoadListener levelLoadListener, boolean propagatesCrashes, CallbackInfo ci) {
         this.dynamicDimensions = new DynamicDimensionRegistryImpl((MinecraftServer) (Object) this);
     }
 
@@ -103,7 +103,7 @@ public abstract class MinecraftServerMixin implements DynamicDimensionProvider {
      * Hopefully hints that these dimension may be removed later.
      */
     @Inject(method = "prepareLevels", at = @At("RETURN"))
-    private void loadDynamicDimensions(ChunkProgressListener chunkProgressListener, CallbackInfo ci) {
+    private void loadDynamicDimensions(CallbackInfo ci) {
         this.dynamicDimensions.loadDynamicDimensions();
     }
 
@@ -173,7 +173,7 @@ public abstract class MinecraftServerMixin implements DynamicDimensionProvider {
 
     @Unique
     private void unloadLevel(ResourceKey<Level> key, PlayerRemover playerRemover) {
-        ResourceLocation dimType = null;
+        Identifier dimType = null;
 
         try (ServerLevel level = this.levels.get(key)) {
             if (level == null) {
@@ -188,7 +188,7 @@ public abstract class MinecraftServerMixin implements DynamicDimensionProvider {
             }
 
             level.save(null, true, level.noSave);
-            dimType = level.dimensionTypeRegistration().unwrapKey().get().location();
+            dimType = level.dimensionTypeRegistration().unwrapKey().get().identifier();
         } catch (IOException e) {
             Constants.LOGGER.error("Failed to close level upon removal! Memory may have been leaked.", e);
         } finally {
@@ -196,12 +196,12 @@ public abstract class MinecraftServerMixin implements DynamicDimensionProvider {
         }
         assert dimType != null;
 
-        RegistryUtil.unregister(this.registries().compositeAccess().registryOrThrow(Registries.LEVEL_STEM), key.location());
-        RegistryUtil.unregister(this.registries().compositeAccess().registryOrThrow(Registries.DIMENSION_TYPE), dimType);
+        RegistryUtil.unregister(this.registries().compositeAccess().lookupOrThrow(Registries.LEVEL_STEM), key.identifier());
+        RegistryUtil.unregister(this.registries().compositeAccess().lookupOrThrow(Registries.DIMENSION_TYPE), dimType);
         this.dynamicDimensions.remove(key);
 
         for (ServerPlayer player : this.getPlayerList().getPlayers()) {
-            S2CPackets.sendRemoveDimension(player, key.location());
+            S2CPackets.sendRemoveDimension(player, key.identifier());
         }
     }
 

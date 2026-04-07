@@ -1,30 +1,24 @@
 val modId = project.property("mod.id").toString()
 val minecraft = project.property("minecraft.version").toString()
-val yarn = project.property("fabric.yarn.build").toString()
 val fabricLoader = project.property("fabric.loader.version").toString()
 val fabricAPI = project.property("fabric.api.version").toString()
 val fabricModules = project.property("fabric.api.modules").toString().split(',')
 val badpackets = project.property("badpackets.version").toString()
 
 plugins {
-    id("fabric-loom")
-    id("dev.galacticraft.mojarn")
+    id("net.fabricmc.fabric-loom")
 }
 
 loom {
     // configure access widener
-    if (project(":fabric").file("src/main/resources/${modId}.accesswidener").exists()) {
-        accessWidenerPath.set(project(":fabric").file("src/main/resources/${modId}.accesswidener"))
+    if (project(":fabric").file("src/main/resources/${modId}.classtweaker").exists()) {
+        accessWidenerPath.set(project(":fabric").file("src/main/resources/${modId}.classtweaker"))
     }
 
     // disable Minecraft-altering loom features, so that we can have one less copy of Minecraft
     interfaceInjection.enableDependencyInterfaceInjection.set(false)
     interfaceInjection.getIsEnabled().set(false)
     enableTransitiveAccessWideners.set(false)
-
-    mixin {
-        defaultRefmapName.set("dynamicdimensions.refmap.json")
-    }
 
     runs {
         named("client") {
@@ -51,15 +45,14 @@ loom {
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft")
-    mappings(mojarn.mappings("net.fabricmc:yarn:$minecraft+build.$yarn:v2"))
-    modImplementation("net.fabricmc:fabric-loader:$fabricLoader")
-    compileOnly(project(":common", "namedElements"))
+    implementation("net.fabricmc:fabric-loader:$fabricLoader")
+    compileOnly(project(":common"))
 
     fabricModules.forEach {
-        modImplementation(fabricApi.module(it, fabricAPI))
+        implementation(fabricApi.module(it, fabricAPI))
     }
-    modRuntimeOnly("net.fabricmc.fabric-api:fabric-api:$fabricAPI")
-    modRuntimeOnly("lol.bai:badpackets:fabric-$badpackets")
+    runtimeOnly("net.fabricmc.fabric-api:fabric-api:$fabricAPI")
+    runtimeOnly("lol.bai:badpackets:fabric-$badpackets")
 }
 
 tasks.compileJava {

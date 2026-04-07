@@ -24,7 +24,7 @@ package dev.galacticraft.dynamicdimensions.impl;
 
 import dev.galacticraft.dynamicdimensions.impl.config.DynamicDimensionsConfig;
 import dev.galacticraft.dynamicdimensions.impl.platform.Services;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,6 +33,6 @@ public interface Constants {
     Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     DynamicDimensionsConfig CONFIG = Services.PLATFORM.getConfig();
 
-    ResourceLocation CREATE_DIMENSION_PACKET = ResourceLocation.fromNamespaceAndPath(MOD_ID, "create_dimension");
-    ResourceLocation REMOVE_DIMENSION_PACKET = ResourceLocation.fromNamespaceAndPath(MOD_ID, "remove_dimension");
+    Identifier CREATE_DIMENSION_PACKET = Identifier.fromNamespaceAndPath(MOD_ID, "create_dimension");
+    Identifier REMOVE_DIMENSION_PACKET = Identifier.fromNamespaceAndPath(MOD_ID, "remove_dimension");
 }

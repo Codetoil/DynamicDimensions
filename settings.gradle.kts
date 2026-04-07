@@ -7,15 +7,10 @@ pluginManagement {
             name = "Galacticraft"
             content {
                 includeGroup("dev.galacticraft")
-                includeGroup("dev.galacticraft.mojarn")
             }
         }
         maven("https://maven.fabricmc.net") {
             name = "Fabric"
-            content {
-                includeGroup("fabric-loom")
-                includeGroup("net.fabricmc")
-            }
         }
         maven("https://maven.neoforged.net/releases") {
             name = "NeoForge"
@@ -25,7 +20,7 @@ pluginManagement {
 
 plugins {
     // required by neoforge
-    id("org.gradle.toolchains.foojay-resolver-convention") version("0.9.0")
+    id("org.gradle.toolchains.foojay-resolver-convention") version("1.0.0")
 }
 
 rootProject.name = "DynamicDimensions"

@@ -30,7 +30,7 @@ import net.minecraft.core.HolderSet;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.RegistrationInfo;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -40,8 +40,8 @@ import java.util.Map;
 
 @Mixin(MappedRegistry.class)
 public interface MappedRegistryAccessor<T> {
-    @Accessor("tags")
-    Map<TagKey<T>, HolderSet.Named<T>> tags();
+    @Accessor("frozenTags")
+    Map<TagKey<T>, HolderSet.Named<T>> frozenTags();
 
     @Accessor("unregisteredIntrusiveHolders")
     @Nullable Map<T, Holder.Reference<T>> getUnregisteredIntrusiveHolders();
@@ -53,7 +53,7 @@ public interface MappedRegistryAccessor<T> {
     Reference2IntMap<T> getToId();
 
     @Accessor("byLocation")
-    Map<ResourceLocation, Holder.Reference<T>> getByLocation();
+    Map<Identifier, Holder.Reference<T>> getByLocation();
 
     @Accessor("byKey")
     Map<ResourceKey<T>, Holder.Reference<T>> getByKey();
@@ -72,4 +72,7 @@ public interface MappedRegistryAccessor<T> {
 
     @Accessor("registryLifecycle")
     void setRegistryLifecycle(Lifecycle base);
+
+    @Accessor
+    void setAllTags(MappedRegistry.TagSet<T> allTags);
 }

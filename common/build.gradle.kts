@@ -1,17 +1,15 @@
 val modId = project.property("mod.id").toString()
 val minecraft = project.property("minecraft.version").toString()
-val yarn = project.property("fabric.yarn.build").toString()
 val fabricLoader = project.property("fabric.loader.version").toString()
 
 plugins {
-    id("fabric-loom")
-    id("dev.galacticraft.mojarn")
+    id("net.fabricmc.fabric-loom")
 }
 
 loom {
     // configure access widener
-    if (project(":fabric").file("src/main/resources/${modId}.accesswidener").exists()) {
-        accessWidenerPath.set(project(":fabric").file("src/main/resources/${modId}.accesswidener"))
+    if (project(":fabric").file("src/main/resources/${modId}.classtweaker").exists()) {
+        accessWidenerPath.set(project(":fabric").file("src/main/resources/${modId}.classtweaker"))
     }
 
     // disable Minecraft-altering loom features, so that we can have one less copy of Minecraft
@@ -24,8 +22,7 @@ loom {
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraft")
-    mappings(mojarn.mappings("net.fabricmc:yarn:$minecraft+build.$yarn:v2"))
 
     // loom expects some loader classes to exist, provides mixin and mixin-extras too
-    modCompileOnly("net.fabricmc:fabric-loader:${fabricLoader}")
+    compileOnly("net.fabricmc:fabric-loader:${fabricLoader}")
 }

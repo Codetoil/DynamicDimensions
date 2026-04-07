@@ -22,17 +22,19 @@
 
 package dev.galacticraft.dynamicdimensions.impl.config;
 
+import net.minecraft.server.permissions.PermissionLevel;
+
 public interface DynamicDimensionsConfig {
     default void applyDefaultValues() {
         enableCommands(false);
-        commandPermissionLevel(2);
+        commandPermissionLevel(PermissionLevel.GAMEMASTERS);
     }
 
     boolean enableCommands();
 
-    int commandPermissionLevel();
+    PermissionLevel commandPermissionLevel();
 
     void enableCommands(boolean value);
 
-    void commandPermissionLevel(int value);
+    void commandPermissionLevel(PermissionLevel value);
 }

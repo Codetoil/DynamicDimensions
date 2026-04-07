@@ -40,18 +40,21 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ChunkLoadCounter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.progress.LevelLoadListener;
 import net.minecraft.tags.TagKey;
-import net.minecraft.tags.TagManager;
+import net.minecraft.tags.TagLoader;
 import net.minecraft.tags.TagNetworkSerialization;
+import net.minecraft.util.Util;
 import net.minecraft.world.RandomSequences;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.ForcedChunksSavedData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.border.BorderChangeListener;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -74,8 +77,8 @@ public class DynamicDimensionRegistryImpl implements DynamicDimensionRegistry {
 
     public DynamicDimensionRegistryImpl(MinecraftServer server) {
         this.server = server;
-        this.dimTypes = server.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE);
-        this.stems = server.registries().compositeAccess().registryOrThrow(Registries.LEVEL_STEM);
+        this.dimTypes = server.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE);
+        this.stems = server.registries().compositeAccess().lookupOrThrow(Registries.LEVEL_STEM);
         this.dynamicDimensions = ((PrimaryLevelDataAccessor) server.getWorldData()).dynamicDimensions$getDynamicDimensions();
     }
 
@@ -91,12 +94,12 @@ public class DynamicDimensionRegistryImpl implements DynamicDimensionRegistry {
     }
 
     @Override
-    public @Nullable ServerLevel createDynamicDimension(@NotNull ResourceLocation id, @NotNull ChunkGenerator generator, @NotNull DimensionType type) {
+    public @Nullable ServerLevel createDynamicDimension(@NotNull Identifier id, @NotNull ChunkGenerator generator, @NotNull DimensionType type) {
         return this.createDynamicLevel(id, generator, type, true);
     }
 
     @Override
-    public @Nullable ServerLevel loadDynamicDimension(@NotNull ResourceLocation id, @NotNull ChunkGenerator generator, @NotNull DimensionType type) {
+    public @Nullable ServerLevel loadDynamicDimension(@NotNull Identifier id, @NotNull ChunkGenerator generator, @NotNull DimensionType type) {
         return this.createDynamicLevel(id, generator, type, false);
     }
 
@@ -106,7 +109,7 @@ public class DynamicDimensionRegistryImpl implements DynamicDimensionRegistry {
     }
 
     @Override
-    public boolean anyDimensionExists(@NotNull ResourceLocation id) {
+    public boolean anyDimensionExists(@NotNull Identifier id) {
         return this.server.levelKeys().contains(ResourceKey.create(Registries.DIMENSION, id))
                 || this.dimTypes.containsKey(id)
                 || this.stems.containsKey(id);
@@ -118,12 +121,12 @@ public class DynamicDimensionRegistryImpl implements DynamicDimensionRegistry {
     }
 
     @Override
-    public boolean canCreateDimension(@NotNull ResourceLocation id) {
+    public boolean canCreateDimension(@NotNull Identifier id) {
         return !this.anyDimensionExists(id) && !this.dynamicDimensionExists(ResourceKey.create(Registries.DIMENSION, id));
     }
 
     @Override
-    public boolean deleteDynamicDimension(@NotNull ResourceLocation id, @Nullable PlayerRemover remover) {
+    public boolean deleteDynamicDimension(@NotNull Identifier id, @Nullable PlayerRemover remover) {
         if (remover == null) remover = PlayerRemover.DEFAULT;
         ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, id);
         if (!this.canDeleteDimension(key)) return false;
@@ -134,7 +137,7 @@ public class DynamicDimensionRegistryImpl implements DynamicDimensionRegistry {
     }
 
     @Override
-    public boolean unloadDynamicDimension(@NotNull ResourceLocation id, @Nullable PlayerRemover remover) {
+    public boolean unloadDynamicDimension(@NotNull Identifier id, @Nullable PlayerRemover remover) {
         if (remover == null) remover = PlayerRemover.DEFAULT;
         ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, id);
         if (!this.canDeleteDimension(key)) return false;
@@ -143,7 +146,7 @@ public class DynamicDimensionRegistryImpl implements DynamicDimensionRegistry {
         return true;
     }
 
-    private @Nullable ServerLevel createDynamicLevel(@NotNull ResourceLocation id, @NotNull ChunkGenerator generator, @NotNull DimensionType type, boolean deleteData) {
+    private @Nullable ServerLevel createDynamicLevel(@NotNull Identifier id, @NotNull ChunkGenerator generator, @NotNull DimensionType type, boolean deleteData) {
         ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, id);
         if (!this.canCreateDimension(id)) return null;
         Constants.LOGGER.debug("Attempting to create dynamic dimension '{}'", id);
@@ -156,10 +159,10 @@ public class DynamicDimensionRegistryImpl implements DynamicDimensionRegistry {
         return this.createDynamicLevel(id, generator, type, key);
     }
 
-    private @NotNull ServerLevel createDynamicLevel(@NotNull ResourceLocation id, @NotNull ChunkGenerator generator, @NotNull DimensionType type, ResourceKey<Level> key) {
-        Holder.Reference<DimensionType> typeHolder = RegistryUtil.registerUnfreeze(this.dimTypes, id, type);
+    private @NotNull ServerLevel createDynamicLevel(@NotNull Identifier id, @NotNull ChunkGenerator generator, @NotNull DimensionType type, ResourceKey<Level> key) {
+        Holder.Reference<DimensionType> typeHolder = RegistryUtil.registerUnfreeze(this.dimTypes, id, type, this.server.getResourceManager());
         LevelStem stem = new LevelStem(typeHolder, generator);
-        RegistryUtil.registerUnfreeze(this.stems, id, stem); // todo: look into whether stem registration is necessary
+        RegistryUtil.registerUnfreeze(this.stems, id, stem, this.server.getResourceManager()); // todo: look into whether stem registration is necessary
 
         return this.createDynamicLevel(key, this.server.getWorldData(), stem, this.server.overworld());
     }
@@ -168,20 +171,17 @@ public class DynamicDimensionRegistryImpl implements DynamicDimensionRegistry {
         // -- start createLevels --
        PrimaryLevelData levelData = new PrimaryLevelData(
                 new LevelSettings(
-                        worldData.getLevelName()+"_"+key.location().getPath(),
+                        worldData.getLevelName()+"_"+key.identifier().getPath(),
                         worldData.getGameType(),
-                        worldData.isHardcore(),
-                        worldData.getDifficulty(),
+                        worldData.getLevelSettings().difficultySettings(),
                         worldData.isAllowCommands(),
-                        worldData.getGameRules(),
                         worldData.getDataConfiguration()
                 ),
-                new WorldOptions(0,false,false),        // the serverlevel does not care what you provide
                 PrimaryLevelData.SpecialWorldProperty.NONE,
                 worldData.worldGenSettingsLifecycle()
         );
 
-       long customSeed = overworld.getSeed() + key.location().hashCode();
+       long customSeed = overworld.getSeed() + key.identifier().hashCode();
 
         final ServerLevel level = new ServerLevel(
                 this.server,
@@ -190,20 +190,19 @@ public class DynamicDimensionRegistryImpl implements DynamicDimensionRegistry {
                 levelData,
                 key,
                 stem,
-                ((MinecraftServerAccessor) this.server).getProgressListenerFactory().create(10),
                 worldData.isDebugWorld(),
                 BiomeManager.obfuscateSeed(customSeed),
                 ImmutableList.of(),
-                true,
-                new RandomSequences(customSeed)
+                true
         ){
             @Override
             public long getSeed() {
                 return customSeed;
             }
-        }
-                ;
-        overworld.getWorldBorder().addListener(new BorderChangeListener.DelegateBorderChangeListener(level.getWorldBorder()));
+        };
+
+        level.getWorldBorder().setAbsoluteMaxSize(this.server.getAbsoluteMaxWorldSize());
+        this.server.getPlayerList().addWorldborderListener(level);
         // -- end createLevels --
 
         // see PlayerList
@@ -211,41 +210,30 @@ public class DynamicDimensionRegistryImpl implements DynamicDimensionRegistry {
         level.getChunkSource().setViewDistance(((ChunkMapAccessor) overworld.getChunkSource().chunkMap).getViewDistance());
 
         // -- start prepareLevels --
-        ForcedChunksSavedData forcedChunksSavedData = level.getDataStorage().get(ForcedChunksSavedData.factory(), "chunks");
-        if (forcedChunksSavedData != null) {
-            LongIterator longIterator = forcedChunksSavedData.getChunks().iterator();
-
-            while (longIterator.hasNext()) {
-                long l = longIterator.nextLong();
-                ChunkPos chunkPos = new ChunkPos(l);
-                level.getChunkSource().updateChunkForced(chunkPos, true);
+        ChunkLoadCounter chunkLoadCounter = new ChunkLoadCounter();
+        chunkLoadCounter.track(level, () -> {
+            TicketStorage savedTickets = level.getDataStorage().get(TicketStorage.TYPE);
+            if (savedTickets != null) {
+                savedTickets.activateAllDeactivatedTickets();
             }
-        }
+        });
 
-        level.setSpawnSettings(this.server.isSpawningMonsters(), this.server.isSpawningAnimals());
+        level.setSpawnSettings(level.isSpawningMonsters());
+        ((MinecraftServerAccessor) this.server).callUpdateEffectiveRespawnData();
         // -- end prepareLevels --
 
         ((DynamicDimensionProvider) this.server).dynamicdimensions$registerLevel(level);
 
         final var serializedType = ((CompoundTag) DimensionType.DIRECT_CODEC.encode(stem.type().value(), RegistryOps.create(NbtOps.INSTANCE, this.server.registryAccess()), new CompoundTag()).getOrThrow());
         for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
-            S2CPackets.sendCreateDimension(player, key.location(), serializedType);
+            S2CPackets.sendCreateDimension(player, key.identifier(), serializedType);
         }
         this.reloadDimensionTags();
         return level;
     }
 
-    @SuppressWarnings("unchecked") // we know that the registry is a registry of dimension types as the key is correct
     private void reloadDimensionTags() {
-        for (TagManager.LoadResult<?> result : ((ReloadableServerResourcesAccessor) ((MinecraftServerAccessor)this.server).getResources().managers()).getTagManager().getResult()) {
-            if (result.key() == Registries.DIMENSION_TYPE) {
-                this.dimTypes.resetTags();
-                this.dimTypes.bindTags(((TagManager.LoadResult<DimensionType>) result).tags().entrySet()
-                        .stream()
-                        .collect(Collectors.toUnmodifiableMap(entry -> TagKey.create(Registries.DIMENSION_TYPE, entry.getKey()), entry -> entry.getValue().stream().toList())));
-                break;
-            }
-        }
+        RegistryUtil.refreshRegistryTags(this.server.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE), this.server.getResourceManager());
         this.server.getPlayerList().broadcastAll(new ClientboundUpdateTagsPacket(TagNetworkSerialization.serializeTagsToNetwork(this.server.registries())));
     }
 

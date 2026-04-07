@@ -29,6 +29,8 @@ import com.google.gson.annotations.Expose;
 import dev.galacticraft.dynamicdimensions.impl.Constants;
 import dev.galacticraft.dynamicdimensions.impl.config.DynamicDimensionsConfig;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.permissions.Permission;
+import net.minecraft.server.permissions.PermissionLevel;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -50,13 +52,13 @@ public final class DynamicDimensionsConfigImpl implements DynamicDimensionsConfi
     @Expose
     private boolean enableCommands;
     @Expose
-    private int commandPermissionLevel;
+    private PermissionLevel commandPermissionLevel;
 
     private DynamicDimensionsConfigImpl() {
-        this(false, 2);
+        this(false, PermissionLevel.GAMEMASTERS);
     }
 
-    private DynamicDimensionsConfigImpl(boolean enableCommands, int commandPermissionLevel) {
+    private DynamicDimensionsConfigImpl(boolean enableCommands, PermissionLevel commandPermissionLevel) {
         this.enableCommands = enableCommands;
         this.commandPermissionLevel = commandPermissionLevel;
     }
@@ -95,7 +97,7 @@ public final class DynamicDimensionsConfigImpl implements DynamicDimensionsConfi
     }
 
     @Override
-    public int commandPermissionLevel() {
+    public PermissionLevel commandPermissionLevel() {
         return this.commandPermissionLevel;
     }
 
@@ -105,7 +107,7 @@ public final class DynamicDimensionsConfigImpl implements DynamicDimensionsConfi
     }
 
     @Override
-    public void commandPermissionLevel(int value) {
+    public void commandPermissionLevel(PermissionLevel value) {
         this.commandPermissionLevel = value;
     }
 

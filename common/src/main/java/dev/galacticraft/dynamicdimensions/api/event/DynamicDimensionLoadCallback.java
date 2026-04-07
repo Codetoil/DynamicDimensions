@@ -23,7 +23,7 @@
 package dev.galacticraft.dynamicdimensions.api.event;
 
 import dev.galacticraft.dynamicdimensions.impl.platform.Services;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -57,6 +57,6 @@ public interface DynamicDimensionLoadCallback {
          * @param type the dimension type
          * @return the newly loaded level
          */
-        @NotNull ServerLevel loadDynamicDimension(@NotNull ResourceLocation id, @NotNull ChunkGenerator chunkGenerator, @NotNull DimensionType type);
+        @NotNull ServerLevel loadDynamicDimension(@NotNull Identifier id, @NotNull ChunkGenerator chunkGenerator, @NotNull DimensionType type);
     }
 }

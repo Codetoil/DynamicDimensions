@@ -59,7 +59,7 @@ public final class DynamicDimensionsForge {
     }
 
     public void registerGametests(@NotNull RegisterGameTestsEvent event) {
-        event.register(DynamicDimensionsGametest.class);
+        //event.register(DynamicDimensionsGametest.class);
     }
 
     private void registerCommands(@NotNull RegisterCommandsEvent event) {

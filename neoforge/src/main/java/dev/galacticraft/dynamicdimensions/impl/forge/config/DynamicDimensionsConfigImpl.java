@@ -23,6 +23,7 @@
 package dev.galacticraft.dynamicdimensions.impl.forge.config;
 
 import dev.galacticraft.dynamicdimensions.impl.config.DynamicDimensionsConfig;
+import net.minecraft.server.permissions.PermissionLevel;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
@@ -39,7 +40,7 @@ public class DynamicDimensionsConfigImpl implements DynamicDimensionsConfig {
     }
 
     private final @NotNull ModConfigSpec.BooleanValue enableCommands;
-    private final @NotNull ModConfigSpec.IntValue commandPermissionLevel;
+    private final @NotNull ModConfigSpec.EnumValue<PermissionLevel> commandPermissionLevel;
 
     private DynamicDimensionsConfigImpl(@NotNull ModConfigSpec.Builder builder) {
         this.enableCommands = builder
@@ -49,7 +50,7 @@ public class DynamicDimensionsConfigImpl implements DynamicDimensionsConfig {
         this.commandPermissionLevel = builder
                 .comment("Set this to true to enable commands")
                 .translation("dynamicdimensions.config.command_permission_level")
-                .defineInRange("command_permission_level", 2, 0, 99);
+                .defineEnum("command_permission_level", PermissionLevel.GAMEMASTERS);
     }
 
     @Override
@@ -58,7 +59,7 @@ public class DynamicDimensionsConfigImpl implements DynamicDimensionsConfig {
     }
 
     @Override
-    public int commandPermissionLevel() {
+    public PermissionLevel commandPermissionLevel() {
         return this.commandPermissionLevel.get();
     }
 
@@ -68,7 +69,7 @@ public class DynamicDimensionsConfigImpl implements DynamicDimensionsConfig {
     }
 
     @Override
-    public void commandPermissionLevel(int value) {
+    public void commandPermissionLevel(PermissionLevel value) {
         this.commandPermissionLevel.set(value);
     }
 }

@@ -32,7 +32,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -71,8 +71,8 @@ public final class DynamicDimensionsFabric implements ModInitializer {
     }
 
     private static void registerFabricEventListeners() {
-        DIMENSION_ADDED_EVENT.register((key, level) -> ServerWorldEvents.LOAD.invoker().onWorldLoad(level.getServer(), level));
-        DIMENSION_REMOVED_EVENT.register((key, level) -> ServerWorldEvents.UNLOAD.invoker().onWorldUnload(level.getServer(), level));
+        DIMENSION_ADDED_EVENT.register((key, level) -> ServerLevelEvents.LOAD.invoker().onLevelLoad(level.getServer(), level));
+        DIMENSION_REMOVED_EVENT.register((key, level) -> ServerLevelEvents.UNLOAD.invoker().onLevelUnload(level.getServer(), level));
     }
 
     private static void registerCommandCallback() {

@@ -31,7 +31,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.jetbrains.annotations.NotNull;
 
@@ -42,18 +42,18 @@ public final class S2CPacketReceivers {
     }
 
     private static void createDynamicDimension(@NotNull Minecraft client, @NotNull ClientPacketListener handler, @NotNull FriendlyByteBuf buf) {
-        ResourceLocation id = buf.readResourceLocation();
+        Identifier id = buf.readIdentifier();
         DimensionType type = DimensionType.DIRECT_CODEC.decode(NbtOps.INSTANCE, buf.readNbt()).getOrThrow().getFirst();
         client.execute(() -> {
-            RegistryUtil.registerUnfreezeExact(handler.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE), id, type);
+            RegistryUtil.registerUnfreezeExact(handler.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE), id, type, client.getResourceManager());
             handler.levels().add(ResourceKey.create(Registries.DIMENSION, id));
         });
     }
 
     private static void removeDynamicDimension(@NotNull Minecraft client, @NotNull ClientPacketListener handler, @NotNull FriendlyByteBuf buf) {
-        ResourceLocation id = buf.readResourceLocation();
+        Identifier id = buf.readIdentifier();
         client.execute(() -> {
-            RegistryUtil.unregister(handler.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE), id);
+            RegistryUtil.unregister(handler.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE), id);
             handler.levels().remove(ResourceKey.create(Registries.DIMENSION, id));
         });
     }

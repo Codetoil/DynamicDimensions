@@ -6,8 +6,6 @@ val modLicense = project.property("mod.license").toString()
 
 val minecraft = project.property("minecraft.version").toString()
 val neoforge = project.property("neoforge.version").toString()
-val parchmentMc = project.property("parchment.mc").toString()
-val parchmentVersion = project.property("parchment.version").toString()
 
 val badpackets = project.property("badpackets.version").toString()
 
@@ -15,17 +13,13 @@ plugins {
     `java-library`
     `maven-publish`
     id("net.neoforged.moddev")
+    id("net.fabricmc.fabric-loom-companion")
     idea
 }
 
 neoForge {
     // Specify the version of NeoForge to use.
     version = neoforge
-
-    parchment {
-        minecraftVersion = parchmentMc
-        mappingsVersion = parchmentVersion
-    }
     
     runs {
         register("client") {
@@ -59,7 +53,8 @@ neoForge {
 }
 
 dependencies {
-    compileOnly(project(":common", "namedElements"))
+    compileOnly(project(":common"))
+    //compileOnly(project(":common", "namedElements"))
     runtimeOnly("lol.bai:badpackets:neo-$badpackets")
 }
 

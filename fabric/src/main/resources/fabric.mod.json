@@ -35,19 +35,16 @@
     ],
     "client": [
       "dev.galacticraft.dynamicdimensions.impl.fabric.client.DynamicDimensionsFabricClient"
-    ],
-    "fabric-gametest": [
-      "dev.galacticraft.dynamicdimensions.impl.gametest.DynamicDimensionsGametest"
     ]
   },
   "mixins": [
     "${mod_id}.mixins.json"
   ],
-  "accessWidener": "${mod_id}.accesswidener",
+  "accessWidener": "${mod_id}.classtweaker",
   "depends": {
     "fabricloader": ">=${min_fabric_loader}",
     "minecraft": ">=${min_minecraft}",
-    "badpackets": ">=0.8"
+    "badpackets": ">=${min_badpackets}"
   },
   "custom": {
     "modmenu": {
