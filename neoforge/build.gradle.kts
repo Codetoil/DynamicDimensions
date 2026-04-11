@@ -53,7 +53,10 @@ neoForge {
 }
 
 dependencies {
-    compileOnly(project(":common"))
+    compileOnly(project(":common")) {
+        exclude("com.mojang")
+        exclude("net.fabricmc")
+    }
     //compileOnly(project(":common", "namedElements"))
     runtimeOnly("lol.bai:badpackets:neo-$badpackets")
 }

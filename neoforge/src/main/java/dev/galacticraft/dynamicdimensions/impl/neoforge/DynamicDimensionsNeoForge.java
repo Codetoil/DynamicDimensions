@@ -20,13 +20,13 @@
  * SOFTWARE.
  */
 
-package dev.galacticraft.dynamicdimensions.impl.forge;
+package dev.galacticraft.dynamicdimensions.impl.neoforge;
 
 import dev.galacticraft.dynamicdimensions.impl.Constants;
 import dev.galacticraft.dynamicdimensions.impl.client.network.S2CPacketReceivers;
 import dev.galacticraft.dynamicdimensions.impl.command.DynamicDimensionsCommands;
-import dev.galacticraft.dynamicdimensions.impl.forge.config.DynamicDimensionsConfigImpl;
-import dev.galacticraft.dynamicdimensions.impl.gametest.DynamicDimensionsGametest;
+import dev.galacticraft.dynamicdimensions.impl.neoforge.config.DynamicDimensionsConfigImpl;
+//import dev.galacticraft.dynamicdimensions.impl.gametest.DynamicDimensionsGametest;
 import dev.galacticraft.dynamicdimensions.impl.network.S2CPackets;
 import dev.galacticraft.dynamicdimensions.impl.platform.Services;
 import net.neoforged.api.distmarker.Dist;
@@ -42,8 +42,8 @@ import org.jetbrains.annotations.NotNull;
 
 @ApiStatus.Internal
 @Mod(Constants.MOD_ID)
-public final class DynamicDimensionsForge {
-    public DynamicDimensionsForge(IEventBus modEventBus, Dist dist, ModContainer container) {
+public final class DynamicDimensionsNeoForge {
+    public DynamicDimensionsNeoForge(IEventBus modEventBus, Dist dist, ModContainer container) {
         container.registerConfig(ModConfig.Type.COMMON, DynamicDimensionsConfigImpl.SPEC);
 
         S2CPackets.registerChannels();

@@ -45,7 +45,7 @@ minecraft {
 
             systemProperty("forge.enabledGameTestNamespaces", "minecraft")
 
-            //args("-mixin.config=${mod_id}.mixins.json")
+            args("-mixin.config=${modId}.mixins.json")
         }
 
         register("client")
@@ -69,7 +69,10 @@ dependencies {
     // This will automatically have the transformer applied because we used minecraft.accessTransformers
     implementation (minecraft.dependency("net.minecraftforge:forge:$minecraftVersion-$minecraftForgeVersion"))
 
-    compileOnly(project(":common"))
+    compileOnly(project(":common")) {
+        exclude("com.mojang")
+        exclude("net.fabricmc")
+    }
     runtimeOnly("lol.bai:badpackets:forge-$badpackets")
 
     annotationProcessor ("net.minecraftforge:eventbus-validator:7.0.1")
@@ -98,4 +101,11 @@ tasks.processResources {
 
 tasks.javadoc {
     source(project(":common").sourceSets.main.get().allJava)
+}
+
+tasks.named<Jar>("jar") {
+    manifest {
+        // Add our config to the manifest of our jar to have Mixin detect us at runtime.
+        attributes["MixinConfigs"] = "${modId}.mixins.json"
+    }
 }

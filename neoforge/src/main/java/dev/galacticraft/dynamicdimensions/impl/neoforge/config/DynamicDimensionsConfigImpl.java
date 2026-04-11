@@ -20,7 +20,7 @@
  * SOFTWARE.
  */
 
-package dev.galacticraft.dynamicdimensions.impl.forge.config;
+package dev.galacticraft.dynamicdimensions.impl.neoforge.config;
 
 import dev.galacticraft.dynamicdimensions.impl.config.DynamicDimensionsConfig;
 import net.minecraft.server.permissions.PermissionLevel;

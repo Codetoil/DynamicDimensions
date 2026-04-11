@@ -14,28 +14,23 @@ description='''
 ${mod_description}
 '''
 
-[[mixins]]
-config="${mod_id}.mixins.json"
-
 [[dependencies.${mod_id}]]
 modId = "badpackets"
-type="required"
+mandatory=true
 versionRange = "[0.8,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
-modId = "neoforge"
-type="required"
-versionRange = "[${min_neoforge},)"
+modId = "forge"
+mandatory=true
+versionRange = "[${min_minecraftforge},)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "minecraft"
-type="required"
+mandatory=true
 versionRange = "[${min_minecraft},)"
 ordering = "NONE"
 side = "BOTH"
-[[accessTransformers]]
-file="META-INF/accesstransformer.cfg"

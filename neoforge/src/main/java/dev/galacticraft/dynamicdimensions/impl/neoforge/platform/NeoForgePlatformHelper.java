@@ -20,13 +20,13 @@
  * SOFTWARE.
  */
 
-package dev.galacticraft.dynamicdimensions.impl.forge.platform;
+package dev.galacticraft.dynamicdimensions.impl.neoforge.platform;
 
 import dev.galacticraft.dynamicdimensions.api.event.DimensionAddedCallback;
 import dev.galacticraft.dynamicdimensions.api.event.DimensionRemovedCallback;
 import dev.galacticraft.dynamicdimensions.api.event.DynamicDimensionLoadCallback;
 import dev.galacticraft.dynamicdimensions.impl.config.DynamicDimensionsConfig;
-import dev.galacticraft.dynamicdimensions.impl.forge.config.DynamicDimensionsConfigImpl;
+import dev.galacticraft.dynamicdimensions.impl.neoforge.config.DynamicDimensionsConfigImpl;
 import dev.galacticraft.dynamicdimensions.impl.platform.services.PlatformHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -39,7 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @ApiStatus.Internal
-public final class ForgePlatformHelper implements PlatformHelper {
+public final class NeoForgePlatformHelper implements PlatformHelper {
     private final List<DimensionAddedCallback> addedCallbacks = new ArrayList<>();
     private final List<DimensionRemovedCallback> removedCallbacks = new ArrayList<>();
     private final List<DynamicDimensionLoadCallback> loadCallbacks = new ArrayList<>(); //todo: use forge event system?
