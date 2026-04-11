@@ -1,6 +1,6 @@
 val modId = project.property("mod.id").toString()
-val minecraft = project.property("minecraft.version").toString()
-val fabricLoader = project.property("fabric.loader.version").toString()
+val minecraftVersion = project.property("minecraft.version").toString()
+val fabricLoaderVersion = project.property("fabric.loader.version").toString()
 
 plugins {
     id("net.fabricmc.fabric-loom")
@@ -21,8 +21,8 @@ loom {
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:$minecraft")
+    minecraft("com.mojang:minecraft:$minecraftVersion")
 
     // loom expects some loader classes to exist, provides mixin and mixin-extras too
-    compileOnly("net.fabricmc:fabric-loader:${fabricLoader}")
+    compileOnly("net.fabricmc:fabric-loader:$fabricLoaderVersion")
 }

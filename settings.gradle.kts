@@ -28,6 +28,8 @@ rootProject.name = "DynamicDimensions"
 include("common")
 include("fabric")
 include("neoforge")
+include("minecraftforge")
 project(":common").name = "common"
 project(":fabric").name = "fabric"
 project(":neoforge").name = "neoforge"
+project(":minecraftforge").name = "minecraftforge"

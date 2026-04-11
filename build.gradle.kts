@@ -34,9 +34,10 @@ val minecraft = project.property("minecraft.version").toString()
 
 plugins {
     id("org.ajoberstar.grgit") version ("5.3.3")
-    id("net.fabricmc.fabric-loom") version("1.15-SNAPSHOT") apply(false)
-    id("net.fabricmc.fabric-loom-companion") version("1.15-SNAPSHOT") apply(false)
+    id("net.fabricmc.fabric-loom") version("1.16-SNAPSHOT") apply(false)
+    id("net.fabricmc.fabric-loom-companion") version("1.16-SNAPSHOT") apply(false)
     id("net.neoforged.moddev") version("2.0.141") apply(false)
+    id("net.minecraftforge.gradle") version "[7.0.11,8.0)" apply(false)
     id("com.diffplug.spotless") version("8.4.0") apply(false)
 }
 

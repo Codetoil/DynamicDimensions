@@ -1,7 +1,7 @@
 val modId = project.property("mod.id").toString()
-val minecraft = project.property("minecraft.version").toString()
-val fabricLoader = project.property("fabric.loader.version").toString()
-val fabricAPI = project.property("fabric.api.version").toString()
+val minecraftVersion = project.property("minecraft.version").toString()
+val fabricLoaderVersion = project.property("fabric.loader.version").toString()
+val fabricAPIVersion = project.property("fabric.api.version").toString()
 val fabricModules = project.property("fabric.api.modules").toString().split(',')
 val badpackets = project.property("badpackets.version").toString()
 
@@ -44,14 +44,14 @@ loom {
 }
 
 dependencies {
-    minecraft("com.mojang:minecraft:$minecraft")
-    implementation("net.fabricmc:fabric-loader:$fabricLoader")
+    minecraft("com.mojang:minecraft:$minecraftVersion")
+    implementation("net.fabricmc:fabric-loader:$fabricLoaderVersion")
     compileOnly(project(":common"))
 
     fabricModules.forEach {
-        implementation(fabricApi.module(it, fabricAPI))
+        implementation(fabricApi.module(it, fabricAPIVersion))
     }
-    runtimeOnly("net.fabricmc.fabric-api:fabric-api:$fabricAPI")
+    runtimeOnly("net.fabricmc.fabric-api:fabric-api:$fabricAPIVersion")
     runtimeOnly("lol.bai:badpackets:fabric-$badpackets")
 }
 

@@ -4,8 +4,8 @@ val modVersion = project.property("mod.version").toString()
 val modDescription = project.property("mod.description").toString()
 val modLicense = project.property("mod.license").toString()
 
-val minecraft = project.property("minecraft.version").toString()
-val neoforge = project.property("neoforge.version").toString()
+val minecraftVersion = project.property("minecraft.version").toString()
+val neoForgeVersion = project.property("neoforge.version").toString()
 
 val badpackets = project.property("badpackets.version").toString()
 
@@ -19,7 +19,7 @@ plugins {
 
 neoForge {
     // Specify the version of NeoForge to use.
-    version = neoforge
+    version = neoForgeVersion
     
     runs {
         register("client") {
